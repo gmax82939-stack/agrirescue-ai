@@ -1,0 +1,148 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Track harvests, prioritize surplus, and find outlets for produce.">
+<title>AgriRescue AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5ee;color:#142b24;font:16px system-ui,sans-serif}header{background:#102f26;color:white}nav,main{max-width:1120px;margin:auto;padding:20px}nav{display:flex;align-items:center;justify-content:space-between;gap:12px}nav strong{font-size:1.25rem}.hero{background:#174b38;color:#fff;padding:clamp(24px,5vw,52px);border-radius:28px;margin:10px 0 22px}.hero small{color:#c4f5a4;font-weight:750}.hero h1{font-size:clamp(2rem,6vw,4rem);letter-spacing:-.06em;line-height:1;margin:12px 0}.hero p{max-width:55ch;color:#e2f3e8;margin-bottom:0}.metrics,.grid{display:grid;gap:16px}.metrics{grid-template-columns:repeat(4,1fr);margin-bottom:20px}.metrics div,section,.batch{background:white;border:1px solid #d8e4d9;border-radius:16px;padding:18px}.metrics strong{display:block;font-size:1.8rem}.grid{grid-template-columns:minmax(255px,1fr) minmax(0,2fr);align-items:start}h2,h3{margin:0 0 12px}form{display:grid;gap:12px}label{display:grid;gap:4px;font-weight:600}input,select,button{font:inherit;border:1px solid #81998b;border-radius:8px;padding:9px;min-height:43px;max-width:100%}button{cursor:pointer;background:#1b5b43;color:white;font-weight:700}button.secondary{color:#174b38;background:#eff7ee}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ae6a00;outline-offset:2px}.batch{margin-top:10px}.row,.tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row{justify-content:space-between}.tabs{margin:0 0 12px}.tabs [aria-pressed=true]{background:#1b5b43;color:white}.muted{color:#456257;font-size:.92rem}.badge{padding:5px 9px;border-radius:20px;background:#e0f4d7;font-weight:700}.high{background:#ffe5d7;color:#762b15}.medium{background:#fff1c2;color:#594000}details{margin-top:13px}summary{cursor:pointer;font-weight:650}footer{margin-top:22px}.match{margin:10px 0;padding:12px;background:#f2f7f1;border-radius:10px}#notice{margin:0;color:#3e6052}@media(max-width:720px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}.metrics div{padding:10px}.metrics strong{font-size:1.4rem}.metrics{gap:6px}nav,main{padding:12px}}
+</style>
+<header><nav><strong>✿ AgriRescue AI</strong><select id="lang" aria-label="Language / भाषा"><option value="en">English</option><option value="hi">हिन्दी</option></select></nav></header>
+<main>
+<div class="hero"><small data-t="eyebrow"></small><h1 data-t="headline"></h1><p data-t="intro"></p></div>
+<div class="metrics" id="metrics"></div>
+<div class="grid">
+<section><h2 data-t="add"></h2><form id="harvest">
+<label><span data-t="crop"></span><select name="crop" id="crop"></select></label>
+<label><span data-t="qty"></span><input name="kg" type="number" min=".1" max="1000000" step=".1" required></label>
+<label><span data-t="date"></span><input name="date" type="date" required></label>
+<label><span data-t="storage"></span><select name="storage" id="storage"></select></label>
+<label><span data-t="district"></span><input name="district" maxlength="64" required placeholder="e.g. Pune"></label>
+<button data-t="save"></button><button type="button" class="secondary" id="demo" data-t="demo"></button>
+</form>
+<details><summary data-t="model"></summary><p class="muted" data-t="modelInfo"></p></details></section>
+<section><div class="tabs" id="tabs"></div><div id="notice" role="status"></div><div id="view"></div><details id="leadPanel"><summary data-t="addLead"></summary><form id="leadForm"><label><span data-t="destination"></span><input name="recipient" required maxlength="80"></label><label><span data-t="crop"></span><select name="crop" id="leadCrop"></select></label><label><span data-t="district"></span><input name="district" required maxlength="64"></label><label><span data-t="kind"></span><select name="kind" id="leadKind"></select></label><label><span data-t="request"></span><input name="kg" type="number" min=".1" max="1000000" step=".1" required></label><label><span data-t="price"></span><input name="price" type="number" min="0" max="100000" step=".01"></label><label><span data-t="contact"></span><input name="contact" maxlength="100"></label><button data-t="saveLead"></button></form></details></section>
+</div><footer class="muted" data-t="privacy"></footer>
+</main>
+<script>
+'use strict';
+const copy = {
+en:{eyebrow:'FARMER WORKSPACE',headline:'Give every harvest a destination.',intro:'Track perishable produce, see which batches need attention, and find outlets for your surplus.',add:'Log a harvest',crop:'Crop',qty:'Quantity (kg)',date:'Harvest date',storage:'Storage',district:'District or city',save:'Save harvest',demo:'Load sample data',model:'How risk is estimated',modelInfo:'The scoring model compares days since harvest with illustrative crop and storage windows. At 60% of the window risk is rising, and at 100% it is high. Use it to prioritize inspection. It cannot determine whether food is safe to sell or donate.',privacy:'Records stay in this browser. Sample listings and prices are illustrative.',active:'Active stock',urgent:'High-risk stock',rescued:'Rescued stock',inventory:'Inventory',market:'Market demand',rescue:'Surplus outlets',empty:'Log a harvest to see stock, risk estimates and potential outlets.',ambient:'Room temperature',cool:'Refrigerated',low:'Low risk',medium:'Rising risk',high:'High risk',age:'Days since harvest',sold:'Sale',processed:'Processing',donated:'Donation',record:'Record completed handoff',destination:'Recipient name',amount:'Amount (kg)',kind:'Outcome',confirm:'Save handoff',saved:'Harvest saved.',done:'Handoff recorded.',sampled:'Sample records loaded.',history:'Completed handoffs',noListings:'No sample listings match this crop and district.',marketHelp:'Illustrative buyer requests, filtered to the same district and crop. Demand is the total quantity requested in the sample listings.',rescueHelp:'Illustrative processing and charity outlets, filtered to the same district and crop. Confirm acceptance and condition before arranging any handoff.',demoTag:'Sample listing',request:'Requested',price:'Indicative price',savedError:'Browser storage is unavailable. Changes will last until this page closes.',noStock:'All logged stock has been allocated.'},
+hi:{eyebrow:'किसान कार्यक्षेत्र',headline:'हर फसल को सही जगह पहुँचाएँ।',intro:'जल्दी खराब होने वाली फसल दर्ज करें, जोखिम देखें और अतिरिक्त उपज के लिए खरीदार या संस्थाएँ खोजें।',add:'फसल दर्ज करें',crop:'फसल',qty:'मात्रा (किलो)',date:'कटाई की तारीख',storage:'भंडारण',district:'ज़िला या शहर',save:'फसल सहेजें',demo:'नमूना डेटा लोड करें',model:'जोखिम का अनुमान कैसे लगता है',modelInfo:'मॉडल कटाई के बाद के दिनों की तुलना फसल और भंडारण की अनुमानित अवधि से करता है। 60% पर जोखिम बढ़ता है और 100% पर अधिक होता है। इससे जाँच को प्राथमिकता दें। यह भोजन की सुरक्षा तय नहीं करता।',privacy:'रिकॉर्ड इसी ब्राउज़र में रहते हैं। सूचियाँ और कीमतें उदाहरण हैं।',active:'उपलब्ध उपज',urgent:'अधिक जोखिम वाली उपज',rescued:'बचाई गई उपज',inventory:'उपज',market:'बाज़ार माँग',rescue:'अतिरिक्त उपज के विकल्प',empty:'स्टॉक, जोखिम और विकल्प देखने के लिए फसल दर्ज करें।',ambient:'कमरे का तापमान',cool:'शीत भंडारण',low:'कम जोखिम',medium:'बढ़ता जोखिम',high:'अधिक जोखिम',age:'कटाई के बाद के दिन',sold:'बिक्री',processed:'प्रसंस्करण',donated:'दान',record:'पूरा हस्तांतरण दर्ज करें',destination:'प्राप्तकर्ता का नाम',amount:'मात्रा (किलो)',kind:'परिणाम',confirm:'हस्तांतरण सहेजें',saved:'फसल सहेजी गई।',done:'हस्तांतरण दर्ज किया गया।',sampled:'नमूना रिकॉर्ड लोड किए गए।',history:'पूरे हुए हस्तांतरण',noListings:'इस फसल और ज़िले के लिए कोई नमूना सूची नहीं है।',marketHelp:'ज़िले और फसल के अनुसार उदाहरण खरीदार। माँग नमूना खरीदारों की कुल माँगी गई मात्रा है।',rescueHelp:'ज़िले और फसल के अनुसार उदाहरण प्रसंस्करण इकाइयाँ और दान संस्थाएँ। हस्तांतरण से पहले उनकी स्वीकृति और उपज की स्थिति की पुष्टि करें।',demoTag:'नमूना सूची',request:'माँगी गई मात्रा',price:'अनुमानित कीमत',savedError:'ब्राउज़र में सहेजना उपलब्ध नहीं है। पेज बंद होने तक ही बदलाव रहेंगे।',noStock:'दर्ज की गई सारी उपज आवंटित हो चुकी है।'}
+};
+Object.assign(copy.en,{addLead:'Add a buyer or surplus outlet',contact:'Contact details (optional)',saveLead:'Save listing',leadSaved:'Listing saved.',localListing:'Your listing',revenue:'Sales revenue',salePrice:'Actual sale price (₹ per kg)',noListings:'No listings match this crop and district.',marketHelp:'Buyer requests matched by crop and district. Demand totals the listed quantities. Sample requests are excluded once you add your own listings.',rescueHelp:'Processors and charities matched by crop and district. Confirm acceptance and produce condition before arranging a handoff.'});
+Object.assign(copy.hi,{addLead:'खरीदार या संस्था जोड़ें',contact:'संपर्क विवरण (वैकल्पिक)',saveLead:'सूची सहेजें',leadSaved:'सूची सहेजी गई।',localListing:'आपकी सूची',revenue:'बिक्री आय',salePrice:'वास्तविक बिक्री मूल्य (₹ प्रति किलो)',noListings:'इस फसल और ज़िले के लिए कोई सूची नहीं है।',marketHelp:'फसल और ज़िले के अनुसार खरीदार। माँग सूचियों की कुल मात्रा है। अपनी सूची जोड़ने पर नमूना माँग हट जाती है।',rescueHelp:'फसल और ज़िले के अनुसार संस्थाएँ। हस्तांतरण से पहले स्वीकृति और उपज की स्थिति जाँचें।'});
+const crops={tomato:['Tomato','टमाटर',4,9],banana:['Banana','केला',4,7],mango:['Mango','आम',5,10],spinach:['Spinach','पालक',1,5],potato:['Potato','आलू',14,25],onion:['Onion','प्याज़',18,30]};
+const listings=[
+{district:'Pune',crop:'tomato',kind:'sold',names:['Pune Fresh Market','पुणे फ्रेश मार्केट'],kg:90,price:24},
+{district:'Pune',crop:'tomato',kind:'sold',names:['Green Basket Grocers','ग्रीन बास्केट किराना'],kg:45,price:27},
+{district:'Pune',crop:'tomato',kind:'processed',names:['Harvest Foods Processing','हार्वेस्ट फूड्स प्रसंस्करण'],kg:150},
+{district:'Pune',crop:'spinach',kind:'donated',names:['Community Kitchen','सामुदायिक रसोई'],kg:30},
+{district:'Pune',crop:'spinach',kind:'sold',names:['Neighborhood Produce Co-op','स्थानीय उपज सहकारी'],kg:35,price:32},
+{district:'Pune',crop:'mango',kind:'processed',names:['Orchard Pulp Works','ऑर्चर्ड पल्प इकाई'],kg:100}
+];
+const key='agrirescue.v1';
+let state={lang:'en',batches:[],handoffs:[]};
+try { const loaded=JSON.parse(localStorage.getItem(key)); if(loaded?.batches && loaded?.handoffs && copy[loaded.lang]) state=loaded; } catch {}
+state.leads ??= [];
+let tab='inventory';
+const el=id=>document.getElementById(id);
+const t=key=>copy[state.lang][key];
+const localized=values=>values[state.lang==='en'?0:1];
+const esc=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const n=value=>new Intl.NumberFormat(state.lang==='hi'?'hi-IN':'en-IN',{maximumFractionDigits:1}).format(value);
+const kg=value=>n(value/10)+(state.lang==='hi'?' किलो':' kg');
+function dateAt(offset=0){
+ const day=new Date(); day.setDate(day.getDate()+offset);
+ return [day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
+}
+function assess(batch){
+ const days=Math.max(0,Math.round((Date.parse(dateAt())-Date.parse(batch.date))/86400000));
+ const ratio=days/crops[batch.crop][batch.storage==='cool'?3:2];
+ return {days,level:ratio>=1?'high':ratio>=0.6?'medium':'low'};
+}
+function persist(message){
+ try {localStorage.setItem(key,JSON.stringify(state));} catch {message='savedError';}
+ render(); el('notice').textContent=message?t(message):'';
+}
+function showBatch(batch){
+ const {days,level}=assess(batch);
+ return '<article class="batch"><div class="row"><h3>'+localized(crops[batch.crop])+'</h3><span class="badge '+level+'">'+t(level)+'</span></div>'+
+ '<div>'+kg(batch.units)+' · '+esc(batch.district)+'</div><p class="muted">'+t('age')+' '+n(days)+' · '+t(batch.storage)+'</p>'+
+ '<details><summary>'+t('record')+'</summary><form class="handoff" data-id="'+batch.id+'"><label>'+t('kind')+
+ '<select name="kind">'+['sold','processed','donated'].map(kind=>'<option value="'+kind+'">'+t(kind)+'</option>').join('')+'</select></label>'+
+ '<label>'+t('destination')+'<input name="recipient" required maxlength="80"></label><label>'+t('amount')+
+ '<input type="number" name="amount" min=".1" step=".1" max="'+batch.units/10+'" required></label><label>'+t('salePrice')+'<input name="price" type="number" min="0" max="100000" step=".01"></label><button>'+t('confirm')+'</button></form></details></article>';
+}
+function matching(batch,mode){
+ const district=batch.district.trim().toLowerCase();
+ return (state.leads.length?state.leads:listings).filter(item=>(item.district.toLowerCase()===district||(item.district==='Pune'&&district==='पुणे'))&&item.crop===batch.crop&&((item.kind==='sold')===(mode==='market'))).sort((a,b)=>b.kg-a.kg);
+}
+function showMatching(batch){
+ const matches=matching(batch,tab);
+ return '<article class="batch"><h3>'+localized(crops[batch.crop])+' · '+esc(batch.district)+'</h3><p>'+kg(batch.units)+(tab==='market'?' · '+t('request')+' '+kg(matches.reduce((sum,item)=>sum+item.kg*10,0)):'')+'</p>'+
+ (matches.length?matches.map(item=>'<div class="match"><strong>'+esc(item.name||localized(item.names))+'</strong><div class="muted">'+t(item.name?'localListing':'demoTag')+' · '+t(item.kind)+'</div><div>'+t('request')+' '+kg(item.kg*10)+(item.price?' · '+t('price')+' ₹'+n(item.price)+(state.lang==='hi'?'/किलो':'/kg'):'')+'</div>'+(item.contact?'<div>'+t('contact')+' · '+esc(item.contact)+'</div>':'')+'</div>').join(''):'<p class="muted">'+t('noListings')+'</p>')+'</article>';
+}
+function render(){
+ document.documentElement.lang=state.lang; el('lang').value=state.lang;
+ for(const node of document.querySelectorAll('[data-t]')) node.textContent=t(node.dataset.t);
+ const crop=el('crop').value, storage=el('storage').value;
+ el('crop').innerHTML=Object.keys(crops).map(id=>'<option value="'+id+'">'+localized(crops[id])+'</option>').join('');
+ el('storage').innerHTML=['ambient','cool'].map(id=>'<option value="'+id+'">'+t(id)+'</option>').join('');
+ if(crop) el('crop').value=crop; if(storage) el('storage').value=storage;
+ const live=state.batches.filter(batch=>batch.units>0).sort((a,b)=>['high','medium','low'].indexOf(assess(a).level)-['high','medium','low'].indexOf(assess(b).level)||a.date.localeCompare(b.date));
+ const sum=items=>items.reduce((total,item)=>total+item.units,0);
+ el('metrics').innerHTML=[['active',sum(live)],['urgent',sum(live.filter(batch=>assess(batch).level==='high'))],['rescued',sum(state.handoffs)],['revenue',state.handoffs.reduce((total,item)=>total+(item.revenuePaise||0),0)]].map(([label,value])=>'<div>'+t(label)+'<strong>'+(label==='revenue'?new Intl.NumberFormat(state.lang==='hi'?'hi-IN':'en-IN',{style:'currency',currency:'INR'}).format(value/100):kg(value))+'</strong></div>').join('');
+ el('tabs').innerHTML=['inventory','market','rescue'].map(id=>'<button class="secondary" data-tab="'+id+'" aria-pressed="'+(id===tab)+'">'+t(id)+'</button>').join('');
+ let html=live.length?live.map(tab==='inventory'?showBatch:showMatching).join(''):'<p>'+t(state.batches.length?'noStock':'empty')+'</p>';
+ if(tab!=='inventory') html='<p class="muted">'+t(tab==='market'?'marketHelp':'rescueHelp')+'</p>'+html;
+ if(tab==='inventory'&&state.handoffs.length) html+='<details><summary>'+t('history')+'</summary><ul>'+state.handoffs.slice().reverse().map(item=>'<li>'+localized(crops[item.crop])+' · '+kg(item.units)+' · '+t(item.kind)+' · '+esc(item.recipient)+'</li>').join('')+'</ul></details>';
+ const leadCrop=el('leadCrop').value,leadKind=el('leadKind').value;
+ el('leadCrop').innerHTML=el('crop').innerHTML;
+ el('leadKind').innerHTML=['sold','processed','donated'].map(kind=>'<option value="'+kind+'">'+t(kind)+'</option>').join('');
+ if(leadCrop)el('leadCrop').value=leadCrop;
+ if(leadKind)el('leadKind').value=leadKind;
+ el('view').innerHTML=html;
+}
+el('lang').onchange=event=>{state.lang=event.target.value;persist();};
+el('tabs').onclick=event=>{const id=event.target.dataset.tab;if(id){tab=id;el('notice').textContent='';render();el('tabs').querySelector('[aria-pressed=true]').focus();}};
+el('harvest').date.value=el('harvest').date.max=dateAt();
+el('harvest').onsubmit=event=>{
+ event.preventDefault();
+ const values=Object.fromEntries(new FormData(event.target)); const district=values.district.trim();
+ if(!district){event.target.district.focus();return;}
+ state.batches.push({id:Date.now().toString(36)+'-'+state.batches.length,crop:values.crop,units:Math.round(values.kg*10),date:values.date,storage:values.storage,district});
+ event.target.kg.value=''; tab='inventory'; persist('saved');
+};
+el('view').onsubmit=event=>{
+ if(!event.target.matches('.handoff')) return;
+ event.preventDefault();
+ const batch=state.batches.find(entry=>entry.id===event.target.dataset.id);
+ const values=Object.fromEntries(new FormData(event.target)); const units=Math.round(values.amount*10),recipient=values.recipient.trim();
+ if(!recipient){event.target.recipient.focus();return;}
+ if(!batch||units<1||units>batch.units)return;
+ batch.units-=units;
+ const pricePaise=Math.round(Number(values.price||0)*100);
+ state.handoffs.push({crop:batch.crop,kind:values.kind,units,recipient,revenuePaise:values.kind==='sold'?Math.round(pricePaise*units/10):0});
+ persist('done');
+};
+el('leadForm').onsubmit=event=>{
+ event.preventDefault();
+ const values=Object.fromEntries(new FormData(event.target));
+ const name=values.recipient.trim(),district=values.district.trim(),quantity=Number(values.kg);
+ if(!name||!district||!Number.isFinite(quantity)||quantity<=0)return;
+ state.leads.push({name,district,crop:values.crop,kind:values.kind,kg:quantity,price:Number(values.price||0),contact:values.contact.trim()});
+ tab=values.kind==='sold'?'market':'rescue';
+ event.target.reset();
+ persist('leadSaved');
+};
+el('demo').onclick=()=>{
+ if(!state.batches.some(batch=>batch.id==='demo-tomato')){
+ state.batches.push({id:'demo-tomato',crop:'tomato',units:1200,date:dateAt(-4),storage:'ambient',district:'Pune'},
+ {id:'demo-spinach',crop:'spinach',units:260,date:dateAt(-3),storage:'cool',district:'Pune'});
+ }
+ tab='inventory';persist('sampled');
+};
+render();
+</script>
+</html>
